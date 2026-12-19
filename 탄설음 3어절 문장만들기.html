@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>탄설음(ㄹ) 조음 치료 — 3어절 문장 만들기</title>
+  <!-- Google Fonts: Noto Sans KR & Jua -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --flap-coral: #E11D48;
+      --flap-bg: #FFE4E6;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(180deg, #FFFDF7 0%, #F2F8FF 100%);
+      color: #1F2937;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .font-jua {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+    }
+
+    /* 모음 사이 탄설음(ㄹ) 음절 강조 */
+    .flap-highlight {
+      color: var(--flap-coral);
+      background: linear-gradient(to top, rgba(255, 228, 230, 0.95) 42%, transparent 42%);
+      border-bottom: 3px solid var(--flap-coral);
+      border-radius: 4px;
+      padding: 0 2px;
+      font-weight: 800;
+      display: inline-block;
+      line-height: 1.15;
+    }
+
+    /* 카드 등장 애니메이션 */
+    @keyframes cardPop {
+      0% { transform: scale(0.92); opacity: 0.4; }
+      65% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-card-pop {
+      animation: cardPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 슬롯 배치 바운스 */
+    @keyframes slotBounce {
+      0% { transform: scale(0.86); opacity: 0.5; }
+      60% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-slot-bounce {
+      animation: slotBounce 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 단어 배치 대기 중 슬롯 강조 */
+    @keyframes slotPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35);
+        transform: translateY(0);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(244, 63, 94, 0);
+        transform: translateY(-2px);
+      }
+    }
+    .slot-waiting {
+      animation: slotPulse 1.5s infinite ease-in-out;
+      border-style: dashed !important;
+      border-width: 3px !important;
+    }
+
+    /* 주사위 굴리기 */
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-16deg) scale(1.1); }
+      50% { transform: rotate(16deg) scale(1.1); }
+      75% { transform: rotate(-10deg) scale(1.05); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .rolling {
+      animation: diceRoll 0.28s ease-in-out infinite;
+    }
+
+    /* 커스텀 이미지 프레임 */
+    .word-img-frame {
+      background: #ffffff;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .word-img-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: opacity 0.2s ease;
+    }
+
+    /* 폭죽 캔버스 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* 토스트 알림 */
+    @keyframes toastSlide {
+      0% { transform: translate(-50%, 20px); opacity: 0; }
+      14% { transform: translate(-50%, 0); opacity: 1; }
+      86% { transform: translate(-50%, 0); opacity: 1; }
+      100% { transform: translate(-50%, -10px); opacity: 0; }
+    }
+    .toast-active {
+      animation: toastSlide 2.6s ease forwards;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F3F4F6; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+  <!-- 폭죽 효과 캔버스 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-gray-900/95 text-white px-5 py-3 rounded-2xl shadow-xl text-sm sm:text-base font-medium flex items-center gap-2 whitespace-nowrap">
+    <span id="toast-icon">✨</span>
+    <span id="toast-text">알림</span>
+  </div>
+
+  <!-- ================= HEADER ================= -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-orange-100 shadow-xs">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-100 to-rose-100 flex items-center justify-center text-2xl shadow-inner shrink-0">
+          🗣️
+        </div>
+        <div>
+          <h1 class="font-jua text-xl sm:text-2xl text-gray-800 leading-tight">
+            탄설음(<span class="text-rose-600">ㄹ</span>) 조음 치료 — 3어절 문장 만들기
+          </h1>
+          <p class="text-xs sm:text-sm text-gray-500">
+            <span class="text-orange-600 font-semibold">누가</span> · <span class="text-sky-600 font-semibold">뭐를</span> · <span class="text-emerald-600 font-semibold">해요</span> 그림과 함께 문장을 완성해요
+          </p>
+        </div>
+      </div>
+
+      <!-- 헤더 컨트롤 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- ㄹ 강조 표시 토글 -->
+        <label class="inline-flex items-center gap-2 bg-orange-50/90 hover:bg-orange-100/80 border border-orange-200 px-3 py-1.5 rounded-xl cursor-pointer transition select-none">
+          <input type="checkbox" id="toggle-highlight" checked class="sr-only peer" />
+          <div class="w-9 h-5 bg-gray-300 peer-checked:bg-rose-500 rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-4 after:h-4 after:rounded-full after:transition-transform peer-checked:after:translate-x-4"></div>
+          <span class="text-xs sm:text-sm font-bold text-gray-700">ㄹ 강조 표시</span>
+        </label>
+
+        <!-- 전체 단어 · 이미지 설정 버튼 -->
+        <button id="btn-open-manager" type="button" class="inline-flex items-center gap-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+          <span>📖</span> 전체 단어 · 이미지 설정
+        </button>
+
+        <!-- 효과음 토글 -->
+        <button id="btn-sfx-toggle" type="button" class="inline-flex items-center justify-center w-9 h-9 bg-stone-100 hover:bg-stone-200 rounded-xl text-base transition" title="효과음 켜기/끄기">
+          🔔
+        </button>
+
+        <!-- 저장된 문장 카운트 -->
+        <a href="#practice-log-section" class="inline-flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+          <span>⭐</span>
+          <span id="header-log-count">0개</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN WORKSPACE ================= -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 pt-5 space-y-6">
+
+    <!-- ================= STEP 1: 랜덤 탄설음 단어 뽑기 ================= -->
+    <section class="bg-white rounded-3xl shadow-sm border border-orange-100 p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-extrabold text-xs sm:text-sm">
+            STEP 1
+          </span>
+          <h2 class="font-jua text-lg sm:text-xl text-gray-800">랜덤 탄설음(ㄹ) 단어 뽑기</h2>
+        </div>
+
+        <!-- 카테고리 필터 -->
+        <div id="step1-categories" class="flex flex-wrap gap-1.5">
+          <button data-cat="all" class="cat-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-rose-600 text-white shadow-sm">
+            전체 (49)
+          </button>
+          <button data-cat="people" class="cat-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-stone-100 text-gray-600 hover:bg-stone-200">
+            사람·동물 (17)
+          </button>
+          <button data-cat="objects" class="cat-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-stone-100 text-gray-600 hover:bg-stone-200">
+            사물·생활 (17)
+          </button>
+          <button data-cat="foodNature" class="cat-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-stone-100 text-gray-600 hover:bg-stone-200">
+            음식·자연·신체 (15)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+        <!-- 왼쪽 버튼 영역 -->
+        <div class="md:col-span-5 flex flex-col gap-2.5 justify-center">
+          <button id="btn-draw-word" type="button" class="w-full py-5 px-6 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 active:scale-[0.98] text-white shadow-lg shadow-rose-200/70 transition flex items-center justify-center gap-3">
+            <span id="dice-icon" class="text-3xl sm:text-4xl">🎲</span>
+            <div class="text-left">
+              <div class="font-jua text-xl sm:text-2xl leading-none">랜덤 뽑기</div>
+              <div class="text-xs text-rose-100 mt-1">모음 사이 탄설음(ㄹ) 49개 목표어</div>
+            </div>
+          </button>
+
+          <button id="btn-open-word-picker" type="button" class="w-full py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200/80 text-gray-700 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 border border-stone-200">
+            <span>📋</span> 목록에서 직접 고르기
+          </button>
+        </div>
+
+        <!-- 오른쪽 선택된 단어 카드 -->
+        <div class="md:col-span-7">
+          <div id="drawn-word-card" class="h-full rounded-2xl border-2 border-rose-300 bg-rose-50/60 p-4 sm:p-5 min-h-[156px] flex flex-col justify-center items-center text-center transition-all shadow-sm">
+            <!-- 빈 상태 -->
+            <div id="drawn-empty" class="hidden text-gray-400 space-y-1">
+              <p class="text-sm sm:text-base font-semibold text-gray-500">
+                <span class="text-rose-500">🎲 랜덤 뽑기</span>를 누르거나 목록에서 단어를 고르세요!
+              </p>
+              <p class="text-xs text-gray-400">뽑힌 단어를 아래 '누가 / 뭐를 / 해요' 세 칸 중 원하는 곳에 클릭해 넣어요.</p>
+            </div>
+
+            <!-- 활성 단어 표시 -->
+            <div id="drawn-active" class="w-full">
+              <div class="flex flex-wrap items-center justify-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                  <div id="drawn-visual" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white shadow-sm border border-rose-200 flex items-center justify-center overflow-hidden shrink-0"></div>
+                  <div class="text-left">
+                    <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                      <span id="drawn-cat-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">사람·동물</span>
+                      <span id="drawn-hint-badge" class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">추천: 누가</span>
+                    </div>
+                    <div id="drawn-text" class="font-jua text-3xl sm:text-4xl text-gray-800 tracking-wide">어린이</div>
+                    <div id="drawn-sub" class="text-xs text-gray-500 mt-0.5 hidden"></div>
+                  </div>
+                </div>
+
+                <button id="btn-speak-drawn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-sm shadow-xs transition active:scale-95">
+                  <span>🔊</span> 단어 듣기
+                </button>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-rose-200/70 text-xs sm:text-sm font-bold text-rose-600 flex items-center justify-center gap-1.5">
+                <span>👇</span> 아래 STEP 2의 '누가 / 뭐를 / 해요' 칸 중 들어갈 곳을 클릭하세요!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STEP 2: 가로 3칸 3어절 문장 만들기 ================= -->
+    <section class="bg-white rounded-3xl shadow-sm border border-sky-100 p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-sky-100 text-sky-700 font-extrabold text-xs sm:text-sm">
+            STEP 2
+          </span>
+          <h2 class="font-jua text-lg sm:text-xl text-gray-800">3어절 문장 만들기 (누가 · 뭐를 · 해요)</h2>
+        </div>
+
+        <button id="btn-clear-all" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-gray-500 hover:text-rose-600 hover:bg-rose-50 border border-stone-200 transition">
+          🔄 문장 초기화
+        </button>
+      </div>
+
+      <!-- 가로 3칸 고정 배열 -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-4">
+        <!-- 1. 누가 -->
+        <div id="slot-who" data-slot="who" class="slot-card relative rounded-2xl border-2 border-orange-200 bg-orange-50/70 hover:bg-orange-50 p-2.5 sm:p-4 min-h-[205px] sm:min-h-[225px] flex flex-col justify-between cursor-pointer transition-all select-none">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="px-2 sm:px-3 py-0.5 rounded-full bg-orange-500 text-white font-bold text-[11px] sm:text-sm shadow-xs">
+                1. 누가
+              </span>
+              <span id="badge-who-flap" class="hidden px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">
+                탄설음
+              </span>
+            </div>
+            <button type="button" data-clear="who" class="slot-clear-btn hidden w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white hover:bg-rose-100 text-gray-500 hover:text-rose-600 text-xs font-bold flex items-center justify-center shadow-xs transition shrink-0" title="비우기">
+              ×
+            </button>
+          </div>
+          <div id="slot-who-content" class="my-auto py-2 text-center"></div>
+          <div id="slot-who-footer" class="flex flex-wrap items-center justify-center gap-1 min-h-[30px]"></div>
+        </div>
+
+        <!-- 2. 뭐를 -->
+        <div id="slot-what" data-slot="what" class="slot-card relative rounded-2xl border-2 border-sky-200 bg-sky-50/70 hover:bg-sky-50 p-2.5 sm:p-4 min-h-[205px] sm:min-h-[225px] flex flex-col justify-between cursor-pointer transition-all select-none">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="px-2 sm:px-3 py-0.5 rounded-full bg-sky-500 text-white font-bold text-[11px] sm:text-sm shadow-xs">
+                2. 뭐를
+              </span>
+              <span id="badge-what-flap" class="hidden px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">
+                탄설음
+              </span>
+            </div>
+            <button type="button" data-clear="what" class="slot-clear-btn hidden w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white hover:bg-rose-100 text-gray-500 hover:text-rose-600 text-xs font-bold flex items-center justify-center shadow-xs transition shrink-0" title="비우기">
+              ×
+            </button>
+          </div>
+          <div id="slot-what-content" class="my-auto py-2 text-center"></div>
+          <div id="slot-what-footer" class="flex flex-wrap items-center justify-center gap-1 min-h-[30px]"></div>
+        </div>
+
+        <!-- 3. 해요 -->
+        <div id="slot-do" data-slot="do" class="slot-card relative rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 p-2.5 sm:p-4 min-h-[205px] sm:min-h-[225px] flex flex-col justify-between cursor-pointer transition-all select-none">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="px-2 sm:px-3 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-[11px] sm:text-sm shadow-xs">
+                3. 해요
+              </span>
+              <span id="badge-do-flap" class="hidden px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">
+                탄설음
+              </span>
+            </div>
+            <button type="button" data-clear="do" class="slot-clear-btn hidden w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white hover:bg-rose-100 text-gray-500 hover:text-rose-600 text-xs font-bold flex items-center justify-center shadow-xs transition shrink-0" title="비우기">
+              ×
+            </button>
+          </div>
+          <div id="slot-do-content" class="my-auto py-2 text-center"></div>
+          <div id="slot-do-footer" class="flex flex-wrap items-center justify-center gap-1 min-h-[30px]"></div>
+        </div>
+      </div>
+
+      <!-- 완성된 3어절 문장 배너 & 따라 말하기 -->
+      <div id="completed-banner" class="mt-5 rounded-2xl bg-gradient-to-r from-orange-50/60 via-white to-emerald-50/60 border-2 border-stone-200 p-4 sm:p-5 transition-all">
+        <div class="text-center mb-4">
+          <div class="text-xs font-bold text-gray-400 tracking-wider mb-2">완성된 3어절 문장</div>
+          <div id="live-sentence" class="min-h-[64px] flex items-center justify-center flex-wrap gap-2 sm:gap-3">
+            <span class="font-jua text-gray-300 text-lg sm:text-2xl">세 칸을 채워 문장을 만들어 보세요!</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-3 border-t border-stone-200/80">
+          <button id="btn-speak-normal" type="button" disabled class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-95">
+            <span>🔊</span> 보통 듣기
+          </button>
+          <button id="btn-speak-slow" type="button" disabled class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 disabled:bg-gray-200 disabled:text-gray-400 text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-95">
+            <span>🐢</span> 천천히 듣기
+          </button>
+
+          <!-- 3회 따라 말하기 별 도장 -->
+          <div class="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+            <span class="text-xs sm:text-sm font-bold text-amber-900 mr-1">⭐ 3회 따라 말하기:</span>
+            <button type="button" data-star="0" class="star-stamp w-8 h-8 rounded-lg bg-white border-2 border-amber-200 text-gray-300 hover:border-amber-400 text-base font-bold flex items-center justify-center transition active:scale-90">☆</button>
+            <button type="button" data-star="1" class="star-stamp w-8 h-8 rounded-lg bg-white border-2 border-amber-200 text-gray-300 hover:border-amber-400 text-base font-bold flex items-center justify-center transition active:scale-90">☆</button>
+            <button type="button" data-star="2" class="star-stamp w-8 h-8 rounded-lg bg-white border-2 border-amber-200 text-gray-300 hover:border-amber-400 text-base font-bold flex items-center justify-center transition active:scale-90">☆</button>
+          </div>
+
+          <button id="btn-save-sentence" type="button" disabled class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-95">
+            <span>💾</span> 문장 저장
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STEP 3: 동사(해요) 선택 단어 목록 ================= -->
+    <section id="step3-section" class="bg-white rounded-3xl shadow-sm border border-emerald-100 p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-xs sm:text-sm">
+            STEP 3
+          </span>
+          <h2 class="font-jua text-lg sm:text-xl text-gray-800">동사(해요) 선택 단어 목록</h2>
+        </div>
+
+        <!-- 직접 동사 입력 + 미니 이모지 선택 -->
+        <form id="form-custom-verb" class="flex items-center gap-1.5 w-full sm:w-auto relative">
+          <button id="btn-custom-emoji" type="button" class="w-10 h-10 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xl flex items-center justify-center shrink-0 transition" title="동사 아이콘 선택">
+            ✨
+          </button>
+          <div id="custom-emoji-popover" class="hidden absolute left-0 top-12 z-40 bg-white border border-stone-200 rounded-2xl shadow-xl p-2.5 grid grid-cols-6 gap-1 w-60"></div>
+          <input id="input-custom-verb" type="text" placeholder="직접 동사 입력 (예: 불어요)" maxlength="12" class="flex-1 sm:w-44 px-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm whitespace-nowrap transition">
+            넣기
+          </button>
+        </form>
+      </div>
+
+      <!-- 스마트 추천 동사 바 -->
+      <div id="recommended-verbs-bar" class="hidden mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-200/90">
+        <div class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900 mb-2.5">
+          <span>💡</span>
+          <span id="recommended-title">지금 문장에 딱 맞는 추천 동사</span>
+        </div>
+        <div id="recommended-verbs-list" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- 동사 탭 & 검색 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div id="verb-tabs" class="flex flex-wrap gap-1.5">
+          <button data-vtab="all" class="vtab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-600 text-white shadow-sm">
+            전체 동사 (58)
+          </button>
+          <button data-vtab="general" class="vtab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+            ✨ 일반 동사 · ㄹ 없음 (40)
+          </button>
+          <button data-vtab="flap" class="vtab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
+            ⭐ 탄설음 동사 · ㄹ 연습 (18)
+          </button>
+        </div>
+
+        <div class="relative w-full sm:w-52">
+          <input id="input-verb-search" type="text" placeholder="🔍 동사 검색 (예: 불어요)" class="w-full pl-3 pr-8 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white" />
+          <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- 범례 -->
+      <div class="flex items-center gap-4 text-[11px] sm:text-xs text-gray-500 mb-3">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> 일반 동사 (ㄹ 없음)
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 탄설음 동사 (ㄹ 연습)
+        </span>
+      </div>
+
+      <!-- 동사 목록 컨테이너 -->
+      <div id="verb-bank-container" class="space-y-5"></div>
+    </section>
+
+    <!-- ================= 오늘 연습한 문장 기록 ================= -->
+    <section id="practice-log-section" class="bg-white rounded-3xl shadow-sm border border-amber-100 p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📝</span>
+          <h2 class="font-jua text-lg sm:text-xl text-gray-800">오늘 연습한 문장 기록</h2>
+          <span id="log-count-badge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">0개</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-copy-log" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-900 text-white font-bold text-xs sm:text-sm transition">
+            <span>📋</span> 전체 복사
+          </button>
+          <button id="btn-clear-log" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-500 hover:text-rose-600 hover:bg-rose-50 border border-stone-200 transition">
+            전체 초기화
+          </button>
+        </div>
+      </div>
+
+      <div id="practice-log-list" class="space-y-2"></div>
+    </section>
+  </main>
+
+  <!-- ================= MODAL 1: STEP 1 직접 단어 고르기 ================= -->
+  <div id="modal-word-picker" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[86vh] flex flex-col overflow-hidden animate-card-pop">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-jua text-xl text-gray-800">📋 탄설음(ㄹ) 목표어 직접 고르기 (49개)</h3>
+          <p class="text-xs text-gray-500">단어를 클릭하면 STEP 1 카드에 바로 올라갑니다</p>
+        </div>
+        <button id="btn-close-word-picker" type="button" class="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-gray-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div id="word-picker-body" class="p-4 sm:p-5 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: STEP 2 일반 단어 채우기 ================= -->
+  <div id="modal-slot-picker" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[84vh] flex flex-col overflow-hidden animate-card-pop">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <h3 id="slot-picker-title" class="font-jua text-xl text-gray-800">일반 단어 채우기</h3>
+          <p class="text-xs text-gray-500">ㄹ이 없는 일상 단어를 고르거나 직접 입력해 문장을 완성하세요</p>
+        </div>
+        <button id="btn-close-slot-picker" type="button" class="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-gray-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="form-slot-direct" class="p-4 bg-stone-50 border-b border-stone-200 flex gap-2">
+        <input id="input-slot-direct" type="text" placeholder="단어 직접 입력..." maxlength="12" class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm">넣기</button>
+      </form>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <div>
+          <h4 class="text-xs font-bold text-gray-500 mb-2">✨ 일반 명사 (ㄹ 없음)</h4>
+          <div id="slot-picker-general-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold text-rose-600 mb-2">⭐ 탄설음(ㄹ) 목표어</h4>
+          <div id="slot-picker-flap-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: 전체 단어 · 이미지 설정 ================= -->
+  <div id="modal-manager" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden animate-card-pop">
+      <div class="px-5 py-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-jua text-xl text-gray-800">📖 전체 단어 목록 & 🖼️ 구글 드라이브 이미지 설정</h3>
+          <p class="text-xs text-gray-500">구글 드라이브 공유 링크를 넣으면 차단되지 않는 안전 URL로 자동 변환됩니다</p>
+        </div>
+        <button id="btn-close-manager" type="button" class="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-gray-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- 상단 도구 바: 커스텀 이미지 등록 -->
+      <div class="p-4 bg-sky-50/70 border-b border-sky-100 space-y-3">
+        <form id="form-drive-image" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+          <select id="select-image-word" class="sm:col-span-3 px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs sm:text-sm font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+          <input id="input-drive-url" type="text" placeholder="구글 드라이브 공유 링크 또는 파일 ID 붙여넣기" class="sm:col-span-6 px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <button type="submit" class="sm:col-span-3 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm transition">
+            🖼️ 안전 URL 적용
+          </button>
+        </form>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="text-sky-800/80">
+            변환 순서: <code class="bg-white px-1.5 py-0.5 rounded border border-sky-200">lh3.googleusercontent.com</code> → <code class="bg-white px-1.5 py-0.5 rounded border border-sky-200">thumbnail</code> → <code class="bg-white px-1.5 py-0.5 rounded border border-sky-200">uc?export=view</code> → 기본 이모지
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-copy-all-words" type="button" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-900 text-white font-bold transition">
+              📋 전체 단어 복사
+            </button>
+            <button id="btn-reset-images" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold transition">
+              ↺ 이미지 초기화
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 전체 단어 목록 스크롤 영역 -->
+      <div id="manager-word-list" class="p-4 sm:p-5 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <script>
+    /**
+     * ============================================================
+     * 1. SAFE GOOGLE DRIVE IMAGE URL CONVERTER & FALLBACK ENGINE
+     * ============================================================
+     */
+    const DEFAULT_CUSTOM_DRIVE_IMAGES = {
+      // 사용자가 제공한 '요리사', '할아버지', '어린이' 구글 드라이브 공유 링크
+      '요리사': '17uP9VwuZZQ7p3vXzdyKoLbH17Oj6mU_t',
+      '할아버지': '1pXfYvC0bXZDyan7nF8PPGhSt4tHtiITi',
+      '어린이': '12RYidPTutJiFXmoTzuQOFiYuSB8AoqoV'
+    };
+
+    const STORAGE_KEY_IMAGES = 'flap_therapy_custom_drive_images_v1';
+
+    /**
+     * 어떤 형태의 구글 드라이브 공유 링크나 파일 ID에서도 안전하게 File ID를 추출하고
+     * 차단 방지용 3단계 폴백 URL 배열을 반환합니다.
+     */
+    function extractDriveFileId(urlOrId) {
+      if (!urlOrId) return null;
+      const trimmed = String(urlOrId).trim();
+
+      // 1) /file/d/{ID}/...
+      let match = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (match) return match[1];
+
+      // 2) lh3.googleusercontent.com/d/{ID}
+      match = trimmed.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (match) return match[1];
+
+      // 3) ?id={ID} 또는 &id={ID}
+      match = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+      if (match) return match[1];
+
+      // 4) 순수 파일 ID만 입력한 경우
+      if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) return trimmed;
+
+      return null;
+    }
+
+    function convertDriveUrlToSafeChain(urlOrId) {
+      const id = extractDriveFileId(urlOrId);
+      if (!id) return [];
+      return [
+        `https://lh3.googleusercontent.com/d/${id}=w600`,
+        `https://drive.google.com/thumbnail?id=${id}&sz=w600`,
+        `https://drive.google.com/uc?export=view&id=${id}`
+      ];
+    }
+
+    function loadCustomDriveImages() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_IMAGES);
+        if (raw) {
+          return { ...DEFAULT_CUSTOM_DRIVE_IMAGES, ...JSON.parse(raw) };
+        }
+      } catch (_) {}
+      return { ...DEFAULT_CUSTOM_DRIVE_IMAGES };
+    }
+
+    function saveCustomDriveImages(map) {
+      try {
+        localStorage.setItem(STORAGE_KEY_IMAGES, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    /**
+     * 이미지 로드 실패 시 다음 안전 URL로 자동 전환하고,
+     * 모두 실패하면 깨진 아이콘 대신 기본 이모지로 부드럽게 복구합니다.
+     */
+    window.handleSafeImageError = function (imgEl) {
+      const chain = (imgEl.dataset.chain || '').split('|').filter(Boolean);
+      const nextIdx = Number(imgEl.dataset.idx || '0') + 1;
+      if (nextIdx < chain.length) {
+        imgEl.dataset.idx = String(nextIdx);
+        imgEl.src = chain[nextIdx];
+      } else {
+        const fallbackEmoji = imgEl.dataset.fallback || '✨';
+        const fallbackClass = imgEl.dataset.fallbackClass || 'text-3xl';
+        const span = document.createElement('span');
+        span.className = fallbackClass;
+        span.textContent = fallbackEmoji;
+        if (imgEl.parentElement) {
+          imgEl.parentElement.replaceWith(span);
+        }
+      }
+    };
+
+    /**
+     * 단어가 커스텀 드라이브 이미지를 가지고 있으면 안전한 <img> 프레임을,
+     * 없으면 선명한 이모지 <span>을 반환합니다.
+     */
+    function renderWordVisualHTML(word, emoji, sizePreset = 'md') {
+      const driveIdOrUrl = state.customImages[word];
+      const presets = {
+        xs: { box: 'w-6 h-6 rounded-md', text: 'text-base leading-none' },
+        sm: { box: 'w-8 h-8 rounded-lg', text: 'text-xl leading-none' },
+        md: { box: 'w-12 h-12 rounded-xl', text: 'text-3xl leading-none' },
+        lg: { box: 'w-14 h-14 sm:w-20 sm:h-20 rounded-2xl', text: 'text-4xl sm:text-5xl leading-none' },
+        xl: { box: 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl', text: 'text-5xl sm:text-6xl leading-none' }
+      };
+      const p = presets[sizePreset] || presets.md;
+
+      if (driveIdOrUrl) {
+        const chain = convertDriveUrlToSafeChain(driveIdOrUrl);
+        if (chain.length > 0) {
+          return `
+            <span class="word-img-frame ${p.box} border border-stone-200/90 shadow-2xs p-0.5">
+              <img
+                src="${chain[0]}"
+                alt="${escapeHTML(word)}"
+                referrerpolicy="no-referrer"
+                loading="lazy"
+                data-chain="${escapeHTML(chain.join('|'))}"
+                data-idx="0"
+                data-fallback="${escapeHTML(emoji || '✨')}"
+                data-fallback-class="${p.text}"
+                onerror="window.handleSafeImageError(this)"
+              />
+            </span>
+          `;
+        }
+      }
+      return `<span class="${p.text} inline-flex items-center justify-center">${emoji || '✨'}</span>`;
+    }
+
+    /**
+     * ============================================================
+     * 2. EXACT WORD LISTS (49 FLAP + 28 GENERAL NOUNS + 58 VERBS)
+     * ============================================================
+     */
+    const FLAP_WORDS = {
+      people: [
+        { word: '요리사', emoji: '👩‍🍳', cat: '사람·동물', hint: '누가', verbs: ['요리해요', '구워요', '볶아요', '차려요', '비벼요', '담아요', '씻어요'] },
+        { word: '어린이', emoji: '🧒', cat: '사람·동물', hint: '누가', verbs: ['먹어요', '그려요', '만나요', '좋아해요', '걸어요', '기다려요'] },
+        { word: '할아버지', emoji: '👴', cat: '사람·동물', hint: '누가', sub: '연음 [하라버지]', verbs: ['걸어요', '안아요', '도와요', '만나요', '들어요', '좋아해요'] },
+        { word: '오리', emoji: '🦆', cat: '사람·동물', hint: '누가', verbs: ['봐요', '걸어요', '그려요', '찍어요', '잡아요', '좋아해요'] },
+        { word: '기린', emoji: '🦒', cat: '사람·동물', hint: '누가', verbs: ['봐요', '그려요', '찍어요', '안아요', '좋아해요', '먹어요'] },
+        { word: '호랑이', emoji: '🐯', cat: '사람·동물', hint: '누가', verbs: ['봐요', '그려요', '찍어요', '쳐다봐요', '걸어요'] },
+        { word: '코끼리', emoji: '🐘', cat: '사람·동물', hint: '누가', verbs: ['봐요', '그려요', '찍어요', '뿌려요', '좋아해요'] },
+        { word: '개구리', emoji: '🐸', cat: '사람·동물', hint: '누가', verbs: ['잡아요', '봐요', '그려요', '찾아요', '만져요'] },
+        { word: '너구리', emoji: '🦝', cat: '사람·동물', hint: '누가', verbs: ['봐요', '그려요', '먹어요', '씻어요', '찾아요'] },
+        { word: '다람쥐', emoji: '🐿️', cat: '사람·동물', hint: '누가', verbs: ['먹어요', '찾아요', '봐요', '그려요', '담아요'] },
+        { word: '병아리', emoji: '🐥', cat: '사람·동물', hint: '누가', verbs: ['봐요', '안아요', '걸어요', '먹어요', '좋아해요'] },
+        { word: '고래', emoji: '🐋', cat: '사람·동물', hint: '누가', verbs: ['봐요', '그려요', '찍어요', '좋아해요', '쳐다봐요'] },
+        { word: '파리', emoji: '🪰', cat: '사람·동물', hint: '누가', verbs: ['잡아요', '봐요', '찾아요', '쳐다봐요'] },
+        { word: '귀뚜라미', emoji: '🦗', cat: '사람·동물', hint: '누가', verbs: ['들어요', '찾아요', '잡아요', '봐요', '그려요'] },
+        { word: '잠자리', emoji: '🦟', cat: '사람·동물', hint: '누가', verbs: ['잡아요', '봐요', '찾아요', '그려요', '찍어요'] },
+        { word: '두루미', emoji: '🦢', cat: '사람·동물', hint: '누가', verbs: ['봐요', '걸어요', '그려요', '찍어요'] },
+        { word: '해파리', emoji: '🪼', cat: '사람·동물', hint: '누가', verbs: ['봐요', '그려요', '찍어요', '쳐다봐요'] }
+      ],
+      objects: [
+        { word: '호루라기', emoji: '🪈', cat: '사물·생활', hint: '뭐를', verbs: ['불어요', '잡아요', '닦아요', '찾아요', '줘요'] },
+        { word: '피리', emoji: '🪈', cat: '사물·생활', hint: '뭐를', verbs: ['불어요', '잡아요', '닦아요', '들어요', '줘요'] },
+        { word: '바람개비', emoji: '🌀', cat: '사물·생활', hint: '뭐를', verbs: ['불어요', '흔들어요', '잡아요', '봐요', '자랑해요'] },
+        { word: '목도리', emoji: '🧣', cat: '사물·생활', hint: '뭐를', verbs: ['입어요', '씻어요', '접어요', '자랑해요', '줘요'] },
+        { word: '허리띠', emoji: '🥋', cat: '사물·생활', hint: '뭐를', verbs: ['입어요', '잡아요', '당겨요', '찾아요', '자랑해요'] },
+        { word: '귀걸이', emoji: '💍', cat: '사물·생활', hint: '뭐를', sub: '발음 [귀거리]', verbs: ['찾아요', '봐요', '사요', '줘요', '자랑해요'] },
+        { word: '목걸이', emoji: '📿', cat: '사물·생활', hint: '뭐를', sub: '발음 [목꺼리]', verbs: ['사요', '줘요', '찾아요', '봐요', '자랑해요'] },
+        { word: '유리컵', emoji: '🥛', cat: '사물·생활', hint: '뭐를', verbs: ['씻어요', '닦아요', '잡아요', '담아요', '내려요'] },
+        { word: '그릇', emoji: '🥣', cat: '사물·생활', hint: '뭐를', verbs: ['씻어요', '닦아요', '담아요', '차려요', '치워요'] },
+        { word: '숟가락', emoji: '🥄', cat: '사물·생활', hint: '뭐를', verbs: ['잡아요', '씻어요', '닦아요', '차려요', '줘요'] },
+        { word: '젓가락', emoji: '🥢', cat: '사물·생활', hint: '뭐를', verbs: ['잡아요', '씻어요', '닦아요', '차려요', '줘요'] },
+        { word: '사다리', emoji: '🪜', cat: '사물·생활', hint: '뭐를', verbs: ['타요', '잡아요', '접어요', '내려요', '밀어요'] },
+        { word: '빗자루', emoji: '🧹', cat: '사물·생활', hint: '뭐를', verbs: ['쓸어요', '잡아요', '치워요', '찾아요', '줘요'] },
+        { word: '수레', emoji: '🛒', cat: '사물·생활', hint: '뭐를', verbs: ['밀어요', '당겨요', '담아요', '타요', '잡아요'] },
+        { word: '항아리', emoji: '🏺', cat: '사물·생활', hint: '뭐를', verbs: ['열어요', '닫아요', '담아요', '닦아요', '봐요'] },
+        { word: '카메라', emoji: '📷', cat: '사물·생활', hint: '뭐를', verbs: ['찍어요', '잡아요', '봐요', '찾아요', '사요'] },
+        { word: '크레파스', emoji: '🖍️', cat: '사물·생활', hint: '뭐를', verbs: ['그려요', '꺼내요', '넣어요', '사요', '줘요'] }
+      ],
+      foodNature: [
+        { word: '도토리', emoji: '🌰', cat: '음식·자연·신체', hint: '뭐를', verbs: ['찾아요', '담아요', '먹어요', '잡아요', '줘요'] },
+        { word: '체리', emoji: '🍒', cat: '음식·자연·신체', hint: '뭐를', verbs: ['먹어요', '씻어요', '담아요', '사요', '좋아해요'] },
+        { word: '오렌지', emoji: '🍊', cat: '음식·자연·신체', hint: '뭐를', verbs: ['먹어요', '씻어요', '사요', '맡아요', '좋아해요'] },
+        { word: '카레', emoji: '🍛', cat: '음식·자연·신체', hint: '뭐를', verbs: ['요리해요', '먹어요', '차려요', '비벼요', '담아요'] },
+        { word: '보리밥', emoji: '🍚', cat: '음식·자연·신체', hint: '뭐를', verbs: ['먹어요', '비벼요', '요리해요', '차려요', '담아요'] },
+        { word: '누룽지', emoji: '🍘', cat: '음식·자연·신체', hint: '뭐를', verbs: ['먹어요', '씹어요', '구워요', '사요', '좋아해요'] },
+        { word: '소라빵', emoji: '🥐', cat: '음식·자연·신체', hint: '뭐를', verbs: ['먹어요', '사요', '구워요', '줘요', '좋아해요'] },
+        { word: '노래', emoji: '🎵', cat: '음식·자연·신체', hint: '뭐를', verbs: ['노래해요', '들어요', '좋아해요', '자랑해요'] },
+        { word: '모래', emoji: '🏖️', cat: '음식·자연·신체', hint: '뭐를', verbs: ['쌓아요', '만져요', '뿌려요', '담아요', '파요'] },
+        { word: '구름', emoji: '☁️', cat: '음식·자연·신체', hint: '뭐를', verbs: ['봐요', '그려요', '찍어요', '쳐다봐요'] },
+        { word: '바람', emoji: '💨', cat: '음식·자연·신체', hint: '누가', verbs: ['불어요', '만져요', '들어요', '좋아해요'] },
+        { word: '머리', emoji: '💆', cat: '음식·자연·신체', hint: '뭐를', verbs: ['씻어요', '닦아요', '만져요', '씻겨요'] },
+        { word: '허리', emoji: '🧍', cat: '음식·자연·신체', hint: '뭐를', verbs: ['만져요', '흔들어요', '닦아요'] },
+        { word: '다리', emoji: '🦵', cat: '음식·자연·신체', hint: '뭐를', sub: '신체 다리', verbs: ['씻어요', '닦아요', '만져요', '흔들어요'] },
+        { word: '다리(건너는 다리)', emoji: '🌉', cat: '음식·자연·신체', hint: '뭐를', displayWord: '다리', sub: '건너는 다리', verbs: ['걸어요', '봐요', '그려요', '찍어요'] }
+      ]
+    };
+
+    const GENERAL_WHO = [
+      { word: '엄마', emoji: '👩', verbs: ['요리해요', '안아요', '도와요', '차려요', '좋아해요'] },
+      { word: '아빠', emoji: '👨', verbs: ['안아요', '도와요', '구워요', '운전해요', '만나요'] },
+      { word: '친구', emoji: '🧒', verbs: ['만나요', '도와요', '기다려요', '줘요', '좋아해요'] },
+      { word: '아기', emoji: '👶', verbs: ['먹어요', '안아요', '재워요', '깨워요', '씻겨요'] },
+      { word: '누나', emoji: '👧', verbs: ['도와요', '만나요', '그려요', '노래해요', '줘요'] },
+      { word: '언니', emoji: '👧', verbs: ['도와요', '만나요', '그려요', '노래해요', '줘요'] },
+      { word: '형', emoji: '👦', verbs: ['도와요', '던져요', '차요', '만나요', '타요'] },
+      { word: '오빠', emoji: '👦', verbs: ['도와요', '던져요', '차요', '만나요', '타요'] },
+      { word: '선생님', emoji: '👩‍🏫', verbs: ['만나요', '도와요', '기다려요', '안아요', '좋아해요'] },
+      { word: '강아지', emoji: '🐶', verbs: ['먹어요', '걸어요', '안아요', '씻겨요', '찾아요'] },
+      { word: '고양이', emoji: '🐱', verbs: ['먹어요', '안아요', '봐요', '만져요', '씻겨요'] },
+      { word: '토끼', emoji: '🐰', verbs: ['먹어요', '봐요', '그려요', '안아요', '좋아해요'] },
+      { word: '곰', emoji: '🐻', verbs: ['먹어요', '봐요', '그려요', '안아요', '걸어요'] },
+      { word: '판다', emoji: '🐼', verbs: ['먹어요', '봐요', '그려요', '찍어요', '좋아해요'] }
+    ];
+
+    const GENERAL_WHAT = [
+      { word: '사과', emoji: '🍎', verbs: ['먹어요', '씻어요', '사요', '줘요', '담아요'] },
+      { word: '바나나', emoji: '🍌', verbs: ['먹어요', '사요', '줘요', '좋아해요'] },
+      { word: '포도', emoji: '🍇', verbs: ['먹어요', '씻어요', '사요', '담아요'] },
+      { word: '빵', emoji: '🍞', verbs: ['먹어요', '구워요', '사요', '줘요'] },
+      { word: '우유', emoji: '🥛', verbs: ['마셔요', '사요', '줘요', '꺼내요'] },
+      { word: '주스', emoji: '🧃', verbs: ['마셔요', '사요', '줘요', '담아요'] },
+      { word: '공', emoji: '⚽', verbs: ['차요', '던져요', '잡아요', '받아요'] },
+      { word: '책', emoji: '📖', verbs: ['봐요', '열어요', '닫아요', '꺼내요', '치워요'] },
+      { word: '인형', emoji: '🧸', verbs: ['안아요', '줘요', '사요', '재워요', '자랑해요'] },
+      { word: '가방', emoji: '🎒', verbs: ['열어요', '닫아요', '넣어요', '꺼내요', '치워요'] },
+      { word: '모자', emoji: '🧢', verbs: ['써요', '사요', '줘요', '찾아요', '자랑해요'] },
+      { word: '상자', emoji: '📦', verbs: ['열어요', '닫아요', '담아요', '쌓아요', '밀어요'] },
+      { word: '사진', emoji: '📸', verbs: ['찍어요', '봐요', '줘요', '자랑해요'] },
+      { word: '풍선', emoji: '🎈', verbs: ['불어요', '잡아요', '던져요', '줘요'] }
+    ];
+
+    const GENERAL_VERB_GROUPS = [
+      {
+        title: '🍽️ 먹기 · 마시기 · 요리 (7)',
+        verbs: [
+          { word: '먹어요', emoji: '🍽️' }, { word: '마셔요', emoji: '🥤' },
+          { word: '씹어요', emoji: '😋' }, { word: '구워요', emoji: '🍳' },
+          { word: '볶아요', emoji: '🥘' }, { word: '비벼요', emoji: '🥣' },
+          { word: '담아요', emoji: '📥' }
+        ]
+      },
+      {
+        title: '👀 보기 · 찾기 · 감각 (6)',
+        verbs: [
+          { word: '봐요', emoji: '👀' }, { word: '찾아요', emoji: '🔍' },
+          { word: '만져요', emoji: '✋' }, { word: '맡아요', emoji: '👃' },
+          { word: '찍어요', emoji: '📸' }, { word: '쳐다봐요', emoji: '🧐' }
+        ]
+      },
+      {
+        title: '✋ 잡기 · 놀이 · 동작 (8)',
+        verbs: [
+          { word: '잡아요', emoji: '✊' }, { word: '차요', emoji: '⚽' },
+          { word: '던져요', emoji: '⚾' }, { word: '받아요', emoji: '👐' },
+          { word: '당겨요', emoji: '🪢' }, { word: '쌓아요', emoji: '🧱' },
+          { word: '타요', emoji: '🚲' }, { word: '쳐요', emoji: '🥁' }
+        ]
+      },
+      {
+        title: '👕 입기 · 쓰기 · 생활 (10)',
+        verbs: [
+          { word: '입어요', emoji: '👕' }, { word: '신어요', emoji: '👟' },
+          { word: '써요', emoji: '🧢' }, { word: '씻어요', emoji: '🧼' },
+          { word: '닦아요', emoji: '🧽' }, { word: '치워요', emoji: '🧺' },
+          { word: '접어요', emoji: '📄' }, { word: '닫아요', emoji: '🚪' },
+          { word: '꺼내요', emoji: '📤' }, { word: '넣어요', emoji: '📥' }
+        ]
+      },
+      {
+        title: '💛 사람 · 마음 · 행동 (9)',
+        verbs: [
+          { word: '안아요', emoji: '🤗' }, { word: '줘요', emoji: '🎁' },
+          { word: '사요', emoji: '🛒' }, { word: '도와요', emoji: '🤝' },
+          { word: '만나요', emoji: '👋' }, { word: '좋아해요', emoji: '❤️' },
+          { word: '재워요', emoji: '😴' }, { word: '깨워요', emoji: '⏰' },
+          { word: '씻겨요', emoji: '🚿' }
+        ]
+      }
+    ];
+
+    const FLAP_VERBS = [
+      { word: '불어요', emoji: '🌬️' }, { word: '들어요', emoji: '👂' },
+      { word: '열어요', emoji: '🚪' }, { word: '밀어요', emoji: '👐' },
+      { word: '걸어요', emoji: '🚶' }, { word: '그려요', emoji: '🎨' },
+      { word: '버려요', emoji: '🗑️' }, { word: '오려요', emoji: '✂️' },
+      { word: '쓸어요', emoji: '🧹' }, { word: '뿌려요', emoji: '💧' },
+      { word: '흔들어요', emoji: '👋' }, { word: '두드려요', emoji: '🥁' },
+      { word: '기다려요', emoji: '⏳' }, { word: '내려요', emoji: '⬇️' },
+      { word: '요리해요', emoji: '🍳' }, { word: '차려요', emoji: '🍽️' },
+      { word: '노래해요', emoji: '🎤' }, { word: '자랑해요', emoji: '✨' }
+    ];
+
+    const VERB_EMOJI_MAP = {};
+    GENERAL_VERB_GROUPS.forEach((g) => g.verbs.forEach((v) => { VERB_EMOJI_MAP[v.word] = v.emoji; }));
+    FLAP_VERBS.forEach((v) => { VERB_EMOJI_MAP[v.word] = v.emoji; });
+
+    const CUSTOM_EMOJI_CHOICES = [
+      '✨', '🌟', '🎵', '🎨', '🍽️', '🏃',
+      '🙌', '👀', '💬', '❤️', '🧼', '🎉'
+    ];
+
+    /**
+     * ============================================================
+     * 3. STATE
+     * ============================================================
+     */
+    const state = {
+      highlightEnabled: true,
+      sfxEnabled: true,
+      step1Category: 'all',
+      // 시작 시 '어린이'를 바로 표시하여 새로 변환된 이미지를 즉시 확인 가능
+      pendingWord: FLAP_WORDS.people[1],
+      lastDrawnWord: FLAP_WORDS.people[1],
+      customImages: loadCustomDriveImages(),
+      slots: {
+        who: null,  // { word, displayWord, emoji, isFlap, particleMode }
+        what: null, // { word, displayWord, emoji, isFlap, particleMode }
+        do: null    // { word, emoji, isFlap }
+      },
+      verbTab: 'all',
+      verbSearch: '',
+      customVerbEmoji: '✨',
+      customVerbs: [],
+      stars: [false, false, false],
+      history: [],
+      slotPickerTarget: null
+    };
+
+    /**
+     * ============================================================
+     * 4. HANGUL & HELPER UTILITIES
+     * ============================================================
+     */
+    function isHangul(code) {
+      return code >= 0xAC00 && code <= 0xD7A3;
+    }
+
+    function hasBatchim(word) {
+      if (!word) return false;
+      const trimmed = word.trim();
+      const code = trimmed.charCodeAt(trimmed.length - 1);
+      if (!isHangul(code)) return false;
+      return (code - 0xAC00) % 28 !== 0;
+    }
+
+    function hasFlapRieul(word) {
+      if (!word) return false;
+      for (let i = 0; i < word.length; i++) {
+        const code = word.charCodeAt(i);
+        if (!isHangul(code)) continue;
+        const choseong = Math.floor((code - 0xAC00) / 588);
+        const jongseong = (code - 0xAC00) % 28;
+        if (choseong === 5 || jongseong === 8) return true;
+      }
+      return false;
+    }
+
+    function getParticle(word, mode) {
+      if (!word || mode === 'none') return '';
+      const batchim = hasBatchim(word);
+      switch (mode) {
+        case 'iga': return batchim ? '이' : '가';
+        case 'eunneun': return batchim ? '은' : '는';
+        case 'eulreul': return batchim ? '을' : '를';
+        case 'e': return '에';
+        default: return '';
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatFlapHTML(text) {
+      if (!text) return '';
+      if (!state.highlightEnabled) return escapeHTML(text);
+      let html = '';
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const code = text.charCodeAt(i);
+        if (isHangul(code) && Math.floor((code - 0xAC00) / 588) === 5) {
+          html += `<span class="flap-highlight">${escapeHTML(ch)}</span>`;
+        } else {
+          html += escapeHTML(ch);
+        }
+      }
+      return html;
+    }
+
+    function getVerbEmoji(verbWord) {
+      if (VERB_EMOJI_MAP[verbWord]) return VERB_EMOJI_MAP[verbWord];
+      const custom = state.customVerbs.find((v) => v.word === verbWord);
+      return custom ? custom.emoji : '✨';
+    }
+
+    function getAllFlapWords() {
+      return [...FLAP_WORDS.people, ...FLAP_WORDS.objects, ...FLAP_WORDS.foodNature];
+    }
+
+    function findWordMetadata(word) {
+      const all = [...getAllFlapWords(), ...GENERAL_WHO, ...GENERAL_WHAT];
+      return all.find((item) => item.word === word || item.displayWord === word) || null;
+    }
+
+    /**
+     * ============================================================
+     * 5. AUDIO (SFX + Web Speech API TTS)
+     * ============================================================
+     */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', volume = 0.11, delay = 0) {
+      if (!state.sfxEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (_) {}
+    }
+
+    function playPop() {
+      playTone(523.25, 0.08, 'sine', 0.11, 0);
+      playTone(659.25, 0.13, 'sine', 0.11, 0.06);
+    }
+
+    function playStarChime(count) {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      if (count === 3) {
+        notes.forEach((n, i) => playTone(n, 0.18, 'triangle', 0.14, i * 0.08));
+      } else {
+        playTone(notes[count - 1] || 659.25, 0.14, 'triangle', 0.12, 0);
+      }
+    }
+
+    function speakKorean(text, rate = 0.95) {
+      if (!text || !('speechSynthesis' in window)) {
+        showToast('이 브라우저에서는 음성 듣기를 지원하지 않습니다.', '🔇');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ko-KR';
+        utter.rate = rate;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        showToast('음성 재생 중 오류가 발생했습니다.', '⚠️');
+      }
+    }
+
+    /**
+     * ============================================================
+     * 6. CONFETTI & TOAST
+     * ============================================================
+     */
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#F97316', '#0EA5E9', '#10B981', '#E11D48', '#FACC15', '#8B5CF6'];
+      const particles = Array.from({ length: 75 }, () => ({
+        x: canvas.width * (0.2 + Math.random() * 0.6),
+        y: canvas.height * 0.52,
+        vx: (Math.random() - 0.5) * 13,
+        vy: -Math.random() * 14 - 5,
+        size: Math.random() * 7 + 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12,
+        life: 1
+      }));
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of particles) {
+          if (p.life <= 0) continue;
+          alive = true;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.36;
+          p.rot += p.vRot;
+          p.life -= 0.015;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+        if (alive) requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-text').textContent = msg;
+      toast.classList.remove('hidden', 'toast-active');
+      void toast.offsetWidth;
+      toast.classList.add('toast-active');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, '📋');
+      } catch (_) {
+        showToast('복사에 실패했습니다.', '⚠️');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /**
+     * ============================================================
+     * 7. RENDERING
+     * ============================================================
+     */
+    function getPoolByCategory(cat) {
+      if (cat === 'all') return getAllFlapWords();
+      return FLAP_WORDS[cat] || [];
+    }
+
+    function renderDrawnCard() {
+      const card = document.getElementById('drawn-word-card');
+      const emptyEl = document.getElementById('drawn-empty');
+      const activeEl = document.getElementById('drawn-active');
+
+      if (!state.pendingWord) {
+        emptyEl.classList.remove('hidden');
+        activeEl.classList.add('hidden');
+        card.className = 'h-full rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/70 p-4 sm:p-5 min-h-[156px] flex flex-col justify-center items-center text-center transition-all';
+      } else {
+        const item = state.pendingWord;
+        const shownWord = item.displayWord || item.word;
+        emptyEl.classList.add('hidden');
+        activeEl.classList.remove('hidden');
+        card.className = 'h-full rounded-2xl border-2 border-rose-300 bg-rose-50/60 p-4 sm:p-5 min-h-[156px] flex flex-col justify-center items-center text-center transition-all shadow-sm animate-card-pop';
+        document.getElementById('drawn-visual').innerHTML = renderWordVisualHTML(item.word, item.emoji, 'xl');
+        document.getElementById('drawn-cat-badge').textContent = item.cat;
+        document.getElementById('drawn-hint-badge').textContent = `추천: ${item.hint}`;
+        document.getElementById('drawn-text').innerHTML = formatFlapHTML(shownWord);
+        const subEl = document.getElementById('drawn-sub');
+        if (item.sub) {
+          subEl.textContent = item.sub;
+          subEl.classList.remove('hidden');
+        } else {
+          subEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderSlots() {
+      const isWaiting = Boolean(state.pendingWord);
+      const configs = [
+        { key: 'who', color: 'orange', emptyText: '누가?<br class="sm:hidden" /> 클릭해서 넣기' },
+        { key: 'what', color: 'sky', emptyText: '뭐를?<br class="sm:hidden" /> 클릭해서 넣기' },
+        { key: 'do', color: 'emerald', emptyText: '아래 목록에서<br class="sm:hidden" /> 동사 선택' }
+      ];
+
+      configs.forEach(({ key, color, emptyText }) => {
+        const card = document.getElementById(`slot-${key}`);
+        const content = document.getElementById(`slot-${key}-content`);
+        const footer = document.getElementById(`slot-${key}-footer`);
+        const clearBtn = card.querySelector('.slot-clear-btn');
+        const flapBadge = document.getElementById(`badge-${key}-flap`);
+        const data = state.slots[key];
+
+        card.classList.toggle('slot-waiting', isWaiting);
+
+        if (data) {
+          clearBtn.classList.remove('hidden');
+          flapBadge.classList.toggle('hidden', !data.isFlap);
+          const baseText = data.displayWord || data.word;
+          const particle = key === 'do' ? '' : getParticle(baseText, data.particleMode);
+
+          content.innerHTML = `
+            <div class="animate-slot-bounce flex flex-col items-center">
+              <div class="mb-2 flex items-center justify-center">
+                ${renderWordVisualHTML(data.word, data.emoji, 'lg')}
+              </div>
+              <div class="font-jua text-lg sm:text-2xl md:text-3xl text-gray-800 break-keep leading-snug">
+                ${formatFlapHTML(baseText)}<span class="text-${color}-600">${particle}</span>
+              </div>
+            </div>
+          `;
+
+          if (isWaiting) {
+            footer.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] sm:text-xs font-bold">여기에 바꾸기 👇</span>`;
+          } else if (key === 'who') {
+            const chips = [
+              { mode: 'iga', label: '이/가' },
+              { mode: 'eunneun', label: '은/는' },
+              { mode: 'none', label: '없음' }
+            ];
+            footer.innerHTML = chips.map((c) => `
+              <button type="button" data-set-particle="who" data-mode="${c.mode}" class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold transition ${data.particleMode === c.mode ? 'bg-orange-500 text-white shadow-xs' : 'bg-white text-orange-700 border border-orange-200 hover:bg-orange-100'}">
+                ${c.label}
+              </button>
+            `).join('');
+          } else if (key === 'what') {
+            const chips = [
+              { mode: 'eulreul', label: '을/를' },
+              { mode: 'iga', label: '이/가' },
+              { mode: 'e', label: '에' },
+              { mode: 'none', label: '없음' }
+            ];
+            footer.innerHTML = chips.map((c) => `
+              <button type="button" data-set-particle="what" data-mode="${c.mode}" class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold transition ${data.particleMode === c.mode ? 'bg-sky-500 text-white shadow-xs' : 'bg-white text-sky-700 border border-sky-200 hover:bg-sky-100'}">
+                ${c.label}
+              </button>
+            `).join('');
+          } else {
+            footer.innerHTML = `<span class="text-[11px] sm:text-xs text-emerald-700/80 font-medium">서술어 (동사)</span>`;
+          }
+        } else {
+          clearBtn.classList.add('hidden');
+          flapBadge.classList.add('hidden');
+
+          if (isWaiting) {
+            content.innerHTML = `<div class="text-rose-600 font-extrabold text-xs sm:text-base animate-bounce">여기에 넣기 👇</div>`;
+          } else {
+            content.innerHTML = `<div class="text-${color}-700/65 text-xs sm:text-sm font-semibold">${emptyText}</div>`;
+          }
+
+          if (key === 'who' || key === 'what') {
+            footer.innerHTML = `
+              <button type="button" data-open-picker="${key}" class="px-2.5 py-1 rounded-full bg-white/95 hover:bg-${color}-100 border border-${color}-200 text-${color}-700 text-[10px] sm:text-xs font-bold shadow-xs transition">
+                + 일반 단어 채우기
+              </button>
+            `;
+          } else {
+            footer.innerHTML = `<span class="text-[11px] sm:text-xs text-emerald-700/75 font-medium">STEP 3에서 선택</span>`;
+          }
+        }
+      });
+
+      renderLiveSentence();
+      renderRecommendedVerbs();
+      renderVerbBank();
+    }
+
+    function getAssembledParts() {
+      const parts = [];
+      if (state.slots.who) {
+        const base = state.slots.who.displayWord || state.slots.who.word;
+        parts.push({
+          word: state.slots.who.word,
+          emoji: state.slots.who.emoji || '🙂',
+          text: base + getParticle(base, state.slots.who.particleMode),
+          color: 'bg-orange-50 border-orange-200'
+        });
+      }
+      if (state.slots.what) {
+        const base = state.slots.what.displayWord || state.slots.what.word;
+        parts.push({
+          word: state.slots.what.word,
+          emoji: state.slots.what.emoji || '📦',
+          text: base + getParticle(base, state.slots.what.particleMode),
+          color: 'bg-sky-50 border-sky-200'
+        });
+      }
+      if (state.slots.do) {
+        parts.push({
+          word: state.slots.do.word,
+          emoji: state.slots.do.emoji || '✨',
+          text: state.slots.do.word,
+          color: 'bg-emerald-50 border-emerald-200'
+        });
+      }
+      return parts;
+    }
+
+    function getAssembledText() {
+      return getAssembledParts().map((p) => p.text).join(' ');
+    }
+
+    function renderLiveSentence() {
+      const el = document.getElementById('live-sentence');
+      const banner = document.getElementById('completed-banner');
+      const btnNormal = document.getElementById('btn-speak-normal');
+      const btnSlow = document.getElementById('btn-speak-slow');
+      const btnSave = document.getElementById('btn-save-sentence');
+
+      const parts = getAssembledParts();
+      const allFilled = parts.length === 3;
+
+      if (parts.length === 0) {
+        el.innerHTML = `<span class="font-jua text-gray-300 text-lg sm:text-2xl">세 칸을 채워 문장을 만들어 보세요!</span>`;
+        banner.classList.remove('border-emerald-300', 'shadow-md');
+        banner.classList.add('border-stone-200');
+        btnNormal.disabled = true;
+        btnSlow.disabled = true;
+        btnSave.disabled = true;
+      } else {
+        el.innerHTML = parts.map((p, i) => `
+          <span class="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl border ${p.color} shadow-xs">
+            ${renderWordVisualHTML(p.word, p.emoji, 'sm')}
+            <span class="font-jua text-xl sm:text-3xl text-gray-800">${formatFlapHTML(p.text)}${allFilled && i === 2 ? '.' : ''}</span>
+          </span>
+        `).join('');
+
+        banner.classList.toggle('border-emerald-300', allFilled);
+        banner.classList.toggle('shadow-md', allFilled);
+        banner.classList.toggle('border-stone-200', !allFilled);
+
+        btnNormal.disabled = false;
+        btnSlow.disabled = false;
+        btnSave.disabled = !allFilled;
+      }
+    }
+
+    function renderStars() {
+      document.querySelectorAll('.star-stamp').forEach((btn, idx) => {
+        if (state.stars[idx]) {
+          btn.textContent = '⭐';
+          btn.className = 'star-stamp w-8 h-8 rounded-lg bg-amber-400 border-2 border-amber-500 text-white text-base font-bold flex items-center justify-center shadow-xs scale-105 transition';
+        } else {
+          btn.textContent = '☆';
+          btn.className = 'star-stamp w-8 h-8 rounded-lg bg-white border-2 border-amber-200 text-gray-300 hover:border-amber-400 text-base font-bold flex items-center justify-center transition active:scale-90';
+        }
+      });
+    }
+
+    function renderRecommendedVerbs() {
+      const bar = document.getElementById('recommended-verbs-bar');
+      const titleEl = document.getElementById('recommended-title');
+      const listEl = document.getElementById('recommended-verbs-list');
+
+      const targetSlot = state.slots.what || state.slots.who;
+      if (!targetSlot) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      const found = findWordMetadata(targetSlot.word);
+      if (!found || !found.verbs || !found.verbs.length) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      const shownWord = found.displayWord || found.word;
+      titleEl.innerHTML = `<span class="inline-flex items-center gap-1.5">${renderWordVisualHTML(found.word, found.emoji, 'xs')} '${formatFlapHTML(shownWord)}'에 딱 맞는 추천 동사</span>`;
+
+      const selectedVerb = state.slots.do ? state.slots.do.word : null;
+      listEl.innerHTML = found.verbs.map((verb, idx) => {
+        const emoji = getVerbEmoji(verb);
+        const isFlap = hasFlapRieul(verb);
+        const isSelected = selectedVerb === verb;
+        const activeClass = isSelected
+          ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm scale-[1.03]'
+          : 'bg-white hover:bg-amber-100/80 text-gray-800 border-amber-300 shadow-xs';
+        return `
+          <button type="button" data-verb="${escapeHTML(verb)}" data-emoji="${emoji}" class="verb-chip inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border-2 font-jua text-sm sm:text-base transition active:scale-95 ${activeClass}">
+            ${idx === 0 ? '<span class="text-[10px] bg-amber-400 text-amber-950 font-sans font-extrabold px-1.5 py-0.5 rounded-md">추천</span>' : ''}
+            <span class="text-xl sm:text-2xl leading-none">${emoji}</span>
+            <span>${isSelected ? escapeHTML(verb) : formatFlapHTML(verb)}</span>
+            <span class="w-2 h-2 rounded-full ${isFlap ? 'bg-rose-500' : 'bg-emerald-400'}"></span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function makeVerbCardHTML(verbObj, isFlap) {
+      const isSelected = state.slots.do && state.slots.do.word === verbObj.word;
+      const styleClass = isSelected
+        ? 'bg-emerald-600 text-white border-emerald-700 shadow-md scale-[1.03]'
+        : isFlap
+          ? 'bg-rose-50/70 hover:bg-rose-100 text-gray-800 border-rose-200'
+          : 'bg-slate-50 hover:bg-emerald-50 text-gray-800 border-slate-200';
+      return `
+        <button type="button" data-verb="${escapeHTML(verbObj.word)}" data-emoji="${verbObj.emoji}" class="verb-chip inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl border font-jua text-sm sm:text-base transition active:scale-95 shadow-2xs ${styleClass}">
+          <span class="text-xl sm:text-2xl leading-none">${verbObj.emoji}</span>
+          <span>${isSelected ? escapeHTML(verbObj.word) : formatFlapHTML(verbObj.word)}</span>
+          <span class="w-2 h-2 rounded-full shrink-0 ${isFlap ? 'bg-rose-500' : 'bg-emerald-400'}"></span>
+        </button>
+      `;
+    }
+
+    function renderVerbBank() {
+      const container = document.getElementById('verb-bank-container');
+      const query = state.verbSearch.trim();
+      let html = '';
+
+      if (state.customVerbs.length > 0) {
+        const filteredCustom = state.customVerbs.filter((v) => !query || v.word.includes(query));
+        if (filteredCustom.length > 0) {
+          html += `
+            <div class="p-3 rounded-2xl bg-indigo-50/50 border border-indigo-100">
+              <div class="text-xs font-bold text-indigo-700 mb-2">✏️ 직접 추가한 동사</div>
+              <div class="flex flex-wrap gap-2">
+                ${filteredCustom.map((v) => makeVerbCardHTML(v, hasFlapRieul(v.word))).join('')}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (state.verbTab === 'all' || state.verbTab === 'general') {
+        GENERAL_VERB_GROUPS.forEach((group) => {
+          const filtered = group.verbs.filter((v) => !query || v.word.includes(query));
+          if (!filtered.length) return;
+          html += `
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-slate-600 mb-2">${group.title}</div>
+              <div class="flex flex-wrap gap-2">
+                ${filtered.map((v) => makeVerbCardHTML(v, false)).join('')}
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      if (state.verbTab === 'all' || state.verbTab === 'flap') {
+        const filteredFlap = FLAP_VERBS.filter((v) => !query || v.word.includes(query));
+        if (filteredFlap.length > 0) {
+          html += `
+            <div class="pt-3 border-t border-stone-100">
+              <div class="text-xs sm:text-sm font-bold text-rose-600 mb-2">⭐ 탄설음 동사 · ㄹ 연습 (18)</div>
+              <div class="flex flex-wrap gap-2">
+                ${filteredFlap.map((v) => makeVerbCardHTML(v, true)).join('')}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (!html) {
+        html = `<div class="text-center py-8 text-sm text-gray-400">검색된 동사가 없습니다. 위 입력창에서 직접 동사를 넣어 보세요!</div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderPracticeLog() {
+      const count = state.history.length;
+      document.getElementById('header-log-count').textContent = `${count}개`;
+      document.getElementById('log-count-badge').textContent = `${count}개`;
+      const list = document.getElementById('practice-log-list');
+
+      if (count === 0) {
+        list.innerHTML = `
+          <div class="text-center py-8 text-gray-400 text-xs sm:text-sm bg-stone-50/70 rounded-2xl border border-dashed border-stone-200">
+            아직 저장된 문장이 없습니다. 3어절 문장을 완성하고 <strong>⭐ 3회 따라 말하기</strong> 또는 <strong>💾 문장 저장</strong>을 눌러 보세요!
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.history.map((item, idx) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-stone-50 border border-stone-200/90">
+          <div class="flex items-center flex-wrap gap-2">
+            <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <div class="flex items-center flex-wrap gap-1.5">
+              ${item.parts.map((p) => `
+                <span class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-stone-200">
+                  ${renderWordVisualHTML(p.word, p.emoji, 'xs')}
+                  <span class="font-jua text-sm sm:text-base text-gray-800">${formatFlapHTML(p.text)}</span>
+                </span>
+              `).join('')}
+            </div>
+            <span class="text-[11px] text-gray-400">${item.time}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-replay-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-stone-200 text-sky-700 text-xs font-bold transition">
+              🔊 듣기
+            </button>
+            <button type="button" data-delete-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-stone-200 text-gray-400 hover:text-rose-600 text-xs font-bold transition">
+              삭제
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveCurrentSentence(isAuto = false) {
+      if (!state.slots.who || !state.slots.what || !state.slots.do) return false;
+      const parts = getAssembledParts();
+      const text = `${getAssembledText()}.`;
+      const time = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+      state.history.push({ text, parts, time });
+      renderPracticeLog();
+      if (!isAuto) {
+        launchConfetti();
+        playStarChime(3);
+        showToast('문장이 연습 기록에 저장되었습니다!', '💾');
+      }
+      return true;
+    }
+
+    /**
+     * ============================================================
+     * 8. MODALS (WORD PICKER & FULL WORD / IMAGE MANAGER)
+     * ============================================================
+     */
+    function renderWordPickerModal() {
+      const body = document.getElementById('word-picker-body');
+      const groups = [
+        { title: '🐾 사람 · 동물 (17)', items: FLAP_WORDS.people },
+        { title: '🪈 사물 · 생활 (17)', items: FLAP_WORDS.objects },
+        { title: '🌰 음식 · 자연 · 신체 (15)', items: FLAP_WORDS.foodNature }
+      ];
+      body.innerHTML = groups.map((g) => `
+        <div>
+          <div class="text-xs sm:text-sm font-extrabold text-rose-600 mb-2">${g.title}</div>
+          <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            ${g.items.map((item) => `
+              <button type="button" data-direct-word="${escapeHTML(item.word)}" class="p-2.5 rounded-2xl bg-stone-50 hover:bg-rose-50 border border-stone-200 hover:border-rose-300 flex flex-col items-center gap-1 transition active:scale-95">
+                ${renderWordVisualHTML(item.word, item.emoji, 'md')}
+                <span class="font-jua text-xs sm:text-sm text-gray-800 leading-tight">${formatFlapHTML(item.displayWord || item.word)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderManagerModal() {
+      const select = document.getElementById('select-image-word');
+      const allWords = [...getAllFlapWords(), ...GENERAL_WHO, ...GENERAL_WHAT];
+      select.innerHTML = allWords.map((item) => {
+        const hasCustom = Boolean(state.customImages[item.word]);
+        return `<option value="${escapeHTML(item.word)}">${hasCustom ? '🖼️ ' : ''}${escapeHTML(item.word)}</option>`;
+      }).join('');
+
+      const list = document.getElementById('manager-word-list');
+      const sections = [
+        { title: '⭐ 탄설음 목표어 — 사람 · 동물 (17)', items: FLAP_WORDS.people },
+        { title: '⭐ 탄설음 목표어 — 사물 · 생활 (17)', items: FLAP_WORDS.objects },
+        { title: '⭐ 탄설음 목표어 — 음식 · 자연 · 신체 (15)', items: FLAP_WORDS.foodNature },
+        { title: '✨ 일반 명사 — 누가 (14, ㄹ 없음)', items: GENERAL_WHO },
+        { title: '✨ 일반 명사 — 뭐를 (14, ㄹ 없음)', items: GENERAL_WHAT }
+      ];
+
+      list.innerHTML = sections.map((sec) => `
+        <div>
+          <div class="text-xs sm:text-sm font-extrabold text-gray-700 mb-2">${sec.title}</div>
+          <div class="flex flex-wrap gap-2">
+            ${sec.items.map((item) => {
+              const hasCustom = Boolean(state.customImages[item.word]);
+              return `
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border ${hasCustom ? 'bg-sky-50 border-sky-300' : 'bg-stone-50 border-stone-200'}">
+                  ${renderWordVisualHTML(item.word, item.emoji, 'xs')}
+                  <span class="font-jua text-xs sm:text-sm text-gray-800">${formatFlapHTML(item.word)}</span>
+                  ${hasCustom ? '<span class="text-[10px] font-bold text-sky-600">이미지</span>' : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('') + `
+        <div>
+          <div class="text-xs sm:text-sm font-extrabold text-emerald-700 mb-2">✨ 일반 동사 (40, ㄹ 없음)</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${GENERAL_VERB_GROUPS.flatMap((g) => g.verbs).map((v) => `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs sm:text-sm font-jua text-gray-800">
+                <span>${v.emoji}</span>${escapeHTML(v.word)}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="text-xs sm:text-sm font-extrabold text-rose-600 mb-2">⭐ 탄설음 동사 (18, ㄹ 연습)</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${FLAP_VERBS.map((v) => `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50/70 border border-rose-200 text-xs sm:text-sm font-jua text-gray-800">
+                <span>${v.emoji}</span>${formatFlapHTML(v.word)}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function rerenderAll() {
+      renderDrawnCard();
+      renderSlots();
+      renderPracticeLog();
+      if (!document.getElementById('modal-word-picker').classList.contains('hidden')) renderWordPickerModal();
+      if (!document.getElementById('modal-manager').classList.contains('hidden')) renderManagerModal();
+    }
+
+    /**
+     * ============================================================
+     * 9. EVENT LISTENERS
+     * ============================================================
+     */
+    // STEP 1 카테고리 필터
+    document.getElementById('step1-categories').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-pill');
+      if (!btn) return;
+      state.step1Category = btn.dataset.cat;
+      document.querySelectorAll('.cat-pill').forEach((p) => {
+        const active = p.dataset.cat === state.step1Category;
+        p.className = active
+          ? 'cat-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-rose-600 text-white shadow-sm'
+          : 'cat-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-stone-100 text-gray-600 hover:bg-stone-200';
+      });
+    });
+
+    // STEP 1 랜덤 뽑기
+    let isRolling = false;
+    document.getElementById('btn-draw-word').addEventListener('click', () => {
+      if (isRolling) return;
+      const pool = getPoolByCategory(state.step1Category);
+      if (!pool.length) return;
+
+      isRolling = true;
+      const dice = document.getElementById('dice-icon');
+      dice.classList.add('rolling');
+
+      let ticks = 0;
+      const timer = setInterval(() => {
+        state.pendingWord = pool[Math.floor(Math.random() * pool.length)];
+        renderDrawnCard();
+        playTone(400 + ticks * 32, 0.04, 'sine', 0.05);
+        ticks++;
+        if (ticks >= 7) {
+          clearInterval(timer);
+          let pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pool.length > 1 && state.lastDrawnWord && pick.word === state.lastDrawnWord.word) {
+            pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+          }
+          state.pendingWord = pick;
+          state.lastDrawnWord = pick;
+          dice.classList.remove('rolling');
+          isRolling = false;
+          playPop();
+          renderDrawnCard();
+          renderSlots();
+        }
+      }, 60);
+    });
+
+    document.getElementById('btn-speak-drawn').addEventListener('click', () => {
+      if (state.pendingWord) speakKorean(state.pendingWord.displayWord || state.pendingWord.word, 0.9);
+    });
+
+    // STEP 1 직접 단어 고르기 모달
+    document.getElementById('btn-open-word-picker').addEventListener('click', () => {
+      renderWordPickerModal();
+      document.getElementById('modal-word-picker').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-word-picker').addEventListener('click', () => {
+      document.getElementById('modal-word-picker').classList.add('hidden');
+    });
+    document.getElementById('modal-word-picker').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-word-picker') {
+        document.getElementById('modal-word-picker').classList.add('hidden');
+        return;
+      }
+      const btn = e.target.closest('[data-direct-word]');
+      if (!btn) return;
+      const obj = findWordMetadata(btn.dataset.directWord);
+      if (obj) {
+        state.pendingWord = obj;
+        state.lastDrawnWord = obj;
+        playPop();
+        document.getElementById('modal-word-picker').classList.add('hidden');
+        renderDrawnCard();
+        renderSlots();
+      }
+    });
+
+    // STEP 2 슬롯 배치
+    function placeInSlot(slotKey, word, emoji = '', isFlap = null, displayWord = null) {
+      const base = displayWord || word;
+      const flapFlag = isFlap !== null ? isFlap : hasFlapRieul(base);
+      if (slotKey === 'who') {
+        state.slots.who = { word, displayWord: base, emoji: emoji || '🙂', isFlap: flapFlag, particleMode: 'iga' };
+      } else if (slotKey === 'what') {
+        state.slots.what = { word, displayWord: base, emoji: emoji || '📦', isFlap: flapFlag, particleMode: 'eulreul' };
+      } else if (slotKey === 'do') {
+        state.slots.do = { word: base, emoji: emoji || getVerbEmoji(base), isFlap: flapFlag };
+      }
+      state.stars = [false, false, false];
+      playPop();
+      renderStars();
+      renderSlots();
+    }
+
+    ['who', 'what', 'do'].forEach((slotKey) => {
+      document.getElementById(`slot-${slotKey}`).addEventListener('click', (e) => {
+        if (e.target.closest('.slot-clear-btn')) {
+          e.stopPropagation();
+          state.slots[slotKey] = null;
+          state.stars = [false, false, false];
+          renderStars();
+          renderSlots();
+          return;
+        }
+
+        const particleBtn = e.target.closest('[data-set-particle]');
+        if (particleBtn) {
+          e.stopPropagation();
+          const target = particleBtn.dataset.setParticle;
+          if (state.slots[target]) {
+            state.slots[target].particleMode = particleBtn.dataset.mode;
+            playTone(620, 0.06, 'sine', 0.08);
+            renderSlots();
+          }
+          return;
+        }
+
+        const pickerBtn = e.target.closest('[data-open-picker]');
+        if (pickerBtn) {
+          e.stopPropagation();
+          openSlotPicker(pickerBtn.dataset.openPicker);
+          return;
+        }
+
+        if (state.pendingWord) {
+          placeInSlot(
+            slotKey,
+            state.pendingWord.word,
+            state.pendingWord.emoji,
+            true,
+            state.pendingWord.displayWord || state.pendingWord.word
+          );
+          state.pendingWord = null;
+          renderDrawnCard();
+          renderSlots();
+          return;
+        }
+
+        if (slotKey === 'do') {
+          document.getElementById('step3-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          openSlotPicker(slotKey);
+        }
+      });
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      state.slots = { who: null, what: null, do: null };
+      state.stars = [false, false, false];
+      renderStars();
+      renderSlots();
+      showToast('문장 칸을 초기화했습니다.', '🔄');
+    });
+
+    // STEP 2 일반 단어 채우기 모달
+    function openSlotPicker(slotKey) {
+      state.slotPickerTarget = slotKey;
+      document.getElementById('slot-picker-title').textContent =
+        slotKey === 'who' ? '1. 누가 — 일반 단어 채우기 / 직접 입력' : '2. 뭐를 — 일반 단어 채우기 / 직접 입력';
+
+      const generalList = slotKey === 'who' ? GENERAL_WHO : GENERAL_WHAT;
+      document.getElementById('slot-picker-general-grid').innerHTML = generalList.map((item) => `
+        <button type="button" data-pick-word="${escapeHTML(item.word)}" data-pick-emoji="${item.emoji}" class="p-2.5 rounded-xl bg-stone-50 hover:bg-sky-50 border border-stone-200 flex flex-col items-center gap-1 transition">
+          ${renderWordVisualHTML(item.word, item.emoji, 'sm')}
+          <span class="font-jua text-sm text-gray-800">${escapeHTML(item.word)}</span>
+        </button>
+      `).join('');
+
+      const flapList = slotKey === 'who' ? FLAP_WORDS.people : [...FLAP_WORDS.objects, ...FLAP_WORDS.foodNature];
+      document.getElementById('slot-picker-flap-grid').innerHTML = flapList.map((item) => `
+        <button type="button" data-pick-word="${escapeHTML(item.word)}" data-pick-display="${escapeHTML(item.displayWord || item.word)}" data-pick-emoji="${item.emoji}" class="p-2.5 rounded-xl bg-rose-50/60 hover:bg-rose-100 border border-rose-200 flex flex-col items-center gap-1 transition">
+          ${renderWordVisualHTML(item.word, item.emoji, 'sm')}
+          <span class="font-jua text-xs sm:text-sm text-gray-800">${formatFlapHTML(item.displayWord || item.word)}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('modal-slot-picker').classList.remove('hidden');
+    }
+
+    function closeSlotPicker() {
+      document.getElementById('modal-slot-picker').classList.add('hidden');
+      document.getElementById('input-slot-direct').value = '';
+    }
+
+    document.getElementById('btn-close-slot-picker').addEventListener('click', closeSlotPicker);
+    document.getElementById('modal-slot-picker').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-slot-picker') closeSlotPicker();
+      const btn = e.target.closest('[data-pick-word]');
+      if (btn && state.slotPickerTarget) {
+        placeInSlot(
+          state.slotPickerTarget,
+          btn.dataset.pickWord,
+          btn.dataset.pickEmoji,
+          null,
+          btn.dataset.pickDisplay || btn.dataset.pickWord
+        );
+        closeSlotPicker();
+      }
+    });
+
+    document.getElementById('form-slot-direct').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('input-slot-direct').value.trim();
+      if (!val || !state.slotPickerTarget) return;
+      placeInSlot(state.slotPickerTarget, val, '✏️');
+      closeSlotPicker();
+    });
+
+    // STEP 3 동사 클릭
+    document.getElementById('step3-section').addEventListener('click', (e) => {
+      const chip = e.target.closest('.verb-chip');
+      if (chip) {
+        placeInSlot('do', chip.dataset.verb, chip.dataset.emoji, hasFlapRieul(chip.dataset.verb));
+      }
+    });
+
+    // STEP 3 동사 탭
+    document.getElementById('verb-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.vtab-btn');
+      if (!btn) return;
+      state.verbTab = btn.dataset.vtab;
+      document.querySelectorAll('.vtab-btn').forEach((b) => {
+        const active = b.dataset.vtab === state.verbTab;
+        if (active) {
+          b.className = 'vtab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-600 text-white shadow-sm';
+        } else if (b.dataset.vtab === 'flap') {
+          b.className = 'vtab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100';
+        } else {
+          b.className = 'vtab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+        }
+      });
+      renderVerbBank();
+    });
+
+    // STEP 3 동사 검색
+    const searchInput = document.getElementById('input-verb-search');
+    const clearSearchBtn = document.getElementById('btn-clear-search');
+    searchInput.addEventListener('input', (e) => {
+      state.verbSearch = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.verbSearch);
+      renderVerbBank();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      state.verbSearch = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderVerbBank();
+    });
+
+    // STEP 3 직접 동사 입력 + 이모지 선택
+    const emojiPopover = document.getElementById('custom-emoji-popover');
+    emojiPopover.innerHTML = CUSTOM_EMOJI_CHOICES.map((em) => `
+      <button type="button" data-pick-custom-emoji="${em}" class="w-9 h-9 rounded-xl hover:bg-amber-100 text-xl flex items-center justify-center transition">
+        ${em}
+      </button>
+    `).join('');
+
+    document.getElementById('btn-custom-emoji').addEventListener('click', (e) => {
+      e.stopPropagation();
+      emojiPopover.classList.toggle('hidden');
+    });
+    emojiPopover.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick-custom-emoji]');
+      if (!btn) return;
+      state.customVerbEmoji = btn.dataset.pickCustomEmoji;
+      document.getElementById('btn-custom-emoji').textContent = state.customVerbEmoji;
+      emojiPopover.classList.add('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!emojiPopover.contains(e.target) && e.target.id !== 'btn-custom-emoji') {
+        emojiPopover.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('form-custom-verb').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('input-custom-verb');
+      const val = input.value.trim();
+      if (!val) return;
+      const emoji = state.customVerbEmoji || '✨';
+      if (!state.customVerbs.some((v) => v.word === val)) {
+        state.customVerbs.unshift({ word: val, emoji });
+      }
+      placeInSlot('do', val, emoji, hasFlapRieul(val));
+      input.value = '';
+      showToast(`${emoji} "${val}" 동사를 넣었습니다!`, '✨');
+    });
+
+    // TTS 듣기
+    document.getElementById('btn-speak-normal').addEventListener('click', () => {
+      const s = getAssembledText();
+      if (s) speakKorean(s, 0.95);
+    });
+    document.getElementById('btn-speak-slow').addEventListener('click', () => {
+      const s = getAssembledText();
+      if (s) speakKorean(s, 0.72);
+    });
+
+    // 3회 따라 말하기 별 도장
+    document.querySelectorAll('.star-stamp').forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        if (!getAssembledText()) {
+          showToast('먼저 문장을 만들어 주세요!', '💡');
+          return;
+        }
+        state.stars[idx] = !state.stars[idx];
+        const count = state.stars.filter(Boolean).length;
+        renderStars();
+        if (state.stars[idx]) {
+          playStarChime(count);
+          if (count === 3) {
+            launchConfetti();
+            const saved = saveCurrentSentence(true);
+            showToast(
+              saved
+                ? '최고예요! 3번 따라 말하기 완료! 기록에 자동 저장되었어요 🎉'
+                : '최고예요! 3번 모두 멋지게 따라 말했어요! 🎉',
+              '🌟'
+            );
+          }
+        }
+      });
+    });
+
+    document.getElementById('btn-save-sentence').addEventListener('click', () => {
+      saveCurrentSentence(false);
+    });
+
+    // 연습 기록 컨트롤
+    document.getElementById('practice-log-list').addEventListener('click', (e) => {
+      const replayBtn = e.target.closest('[data-replay-idx]');
+      if (replayBtn) {
+        const item = state.history[Number(replayBtn.dataset.replayIdx)];
+        if (item) speakKorean(item.text, 0.9);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-idx]');
+      if (delBtn) {
+        state.history.splice(Number(delBtn.dataset.deleteIdx), 1);
+        renderPracticeLog();
+      }
+    });
+
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      state.history = [];
+      renderPracticeLog();
+      showToast('연습 기록을 초기화했습니다.', '🗑️');
+    });
+
+    document.getElementById('btn-copy-log').addEventListener('click', () => {
+      if (!state.history.length) {
+        showToast('복사할 문장이 없습니다.', 'ℹ️');
+        return;
+      }
+      const text = `[탄설음(ㄹ) 3어절 문장 연습 기록]\n` +
+        state.history.map((h, i) => `${i + 1}. ${h.text} (${h.time})`).join('\n');
+      copyTextToClipboard(text, '연습 기록이 클립보드에 복사되었습니다!');
+    });
+
+    // 전체 단어 · 이미지 설정 모달
+    document.getElementById('btn-open-manager').addEventListener('click', () => {
+      renderManagerModal();
+      document.getElementById('modal-manager').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-manager').addEventListener('click', () => {
+      document.getElementById('modal-manager').classList.add('hidden');
+    });
+    document.getElementById('modal-manager').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-manager') {
+        document.getElementById('modal-manager').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('form-drive-image').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const word = document.getElementById('select-image-word').value;
+      const urlInput = document.getElementById('input-drive-url');
+      const fileId = extractDriveFileId(urlInput.value);
+      if (!fileId) {
+        showToast('올바른 구글 드라이브 공유 링크나 파일 ID를 입력해 주세요.', '⚠️');
+        return;
+      }
+      state.customImages[word] = fileId;
+      saveCustomDriveImages(state.customImages);
+      urlInput.value = '';
+      rerenderAll();
+      showToast(`"${word}" 이미지가 안전 URL로 적용되었습니다!`, '🖼️');
+    });
+
+    document.getElementById('btn-reset-images').addEventListener('click', () => {
+      state.customImages = { ...DEFAULT_CUSTOM_DRIVE_IMAGES };
+      saveCustomDriveImages(state.customImages);
+      rerenderAll();
+      showToast('기본 이미지 설정(요리사·할아버지·어린이 포함)으로 초기화했습니다.', '↺');
+    });
+
+    document.getElementById('btn-copy-all-words').addEventListener('click', () => {
+      const text = [
+        '[탄설음(ㄹ) 조음 치료 전체 단어 목록]',
+        `• 사람·동물(17): ${FLAP_WORDS.people.map((w) => w.word).join(', ')}`,
+        `• 사물·생활(17): ${FLAP_WORDS.objects.map((w) => w.word).join(', ')}`,
+        `• 음식·자연·신체(15): ${FLAP_WORDS.foodNature.map((w) => w.word).join(', ')}`,
+        `• 일반 명사 누가(14): ${GENERAL_WHO.map((w) => w.word).join(', ')}`,
+        `• 일반 명사 뭐를(14): ${GENERAL_WHAT.map((w) => w.word).join(', ')}`,
+        `• 일반 동사(40): ${GENERAL_VERB_GROUPS.flatMap((g) => g.verbs).map((v) => v.word).join(', ')}`,
+        `• 탄설음 동사(18): ${FLAP_VERBS.map((v) => v.word).join(', ')}`
+      ].join('\n');
+      copyTextToClipboard(text, '전체 단어 목록이 클립보드에 복사되었습니다!');
+    });
+
+    // 헤더 토글
+    document.getElementById('toggle-highlight').addEventListener('change', (e) => {
+      state.highlightEnabled = e.target.checked;
+      rerenderAll();
+    });
+
+    document.getElementById('btn-sfx-toggle').addEventListener('click', (e) => {
+      state.sfxEnabled = !state.sfxEnabled;
+      e.currentTarget.textContent = state.sfxEnabled ? '🔔' : '🔕';
+      showToast(state.sfxEnabled ? '효과음을 켰습니다.' : '효과음을 껐습니다.', state.sfxEnabled ? '🔔' : '🔕');
+    });
+
+    // 초기 렌더링
+    renderDrawnCard();
+    renderSlots();
+    renderStars();
+    renderPracticeLog();
+  </script>
+</body>
+</html>
